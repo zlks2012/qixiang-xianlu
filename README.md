@@ -10,7 +10,7 @@
 
 | 方式 | 说明 |
 |------|------|
-| **在线游玩** | 打开 [zlks2012.github.io/qixiang-xianlu](https://zlks2012.github.io/qixiang-xianlu/) |
+| **在线游玩** | 打开 [7xl.bot.cd](http://7xl.bot.cd/) 或 [zlks2012.github.io/qixiang-xianlu](https://zlks2012.github.io/qixiang-xianlu/) |
 | **离线单文件** | 下载 [`七相仙录.html`](七相仙录.html)（约 5 MB，含音乐与立绘），双击即可游玩 |
 | **本地开发** | 克隆仓库后直接打开 `index.html`，或 `node build-standalone.js` 重新打包 |
 
