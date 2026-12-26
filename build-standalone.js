@@ -24,5 +24,14 @@ Object.keys(parts).forEach((file) => {
 const leftover = html.match(/<script[^>]+src=|<link[^>]+stylesheet/gi);
 const out = path.join(root, '七相仙录.html');
 fs.writeFileSync(out, html, 'utf8');
-console.log('Built standalone:', out, Math.round(Buffer.byteLength(html, 'utf8') / 1024) + ' KB');
+
+// 同步到 docs/index.html 作为 GitHub Pages 根路径，并提供英文名副本
+const docsDir = path.join(root, 'docs');
+fs.mkdirSync(docsDir, { recursive: true });
+fs.writeFileSync(path.join(docsDir, 'index.html'), html, 'utf8');
+fs.writeFileSync(path.join(root, 'standalone.html'), html, 'utf8');
+
+const kb = Math.round(Buffer.byteLength(html, 'utf8') / 1024);
+console.log('Built standalone:', out, kb + ' KB');
+console.log('  docs/index.html (GitHub Pages) + standalone.html 已同步');
 if (leftover) { console.error('仍有未内联的外部引用:', leftover); process.exit(1); }
