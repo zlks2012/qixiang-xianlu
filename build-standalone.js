@@ -2,9 +2,12 @@ const fs = require('fs');
 const path = require('path');
 
 const root = __dirname;
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/<\/script/gi, '<\\/script');
+// 统一换行符为 LF：工作区文件在 Windows 上可能是 CRLF，若原样内联会导致单文件与
+// Git（core.autocrlf=true 规范化为 LF）部署到 Pages 的版本字节数不一致。
+const lf = (s) => s.replace(/\r\n/g, '\n');
+const read = (f) => lf(fs.readFileSync(path.join(root, f), 'utf8')).replace(/<\/script/gi, '<\\/script');
 
-const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const css = lf(fs.readFileSync(path.join(root, 'styles.css'), 'utf8'));
 const parts = {
   'data.js': read('data.js'),
   'assets.js': read('assets.js'),
@@ -15,7 +18,7 @@ const parts = {
   'app.js': read('app.js')
 };
 
-let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+let html = lf(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
 html = html.replace('<link rel="stylesheet" href="styles.css" />', '<style>\n' + css + '\n</style>');
 Object.keys(parts).forEach((file) => {
   html = html.replace('<script src="' + file + '"></script>', '<script>\n' + parts[file] + '\n</script>');
