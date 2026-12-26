@@ -10,8 +10,9 @@
 
 | 方式 | 说明 |
 |------|------|
-| **在线游玩** | 打开 [7xl.bot.cd](http://7xl.bot.cd/) 或 [zlks2012.github.io/qixiang-xianlu](https://zlks2012.github.io/qixiang-xianlu/) |
-| **离线单文件** | 下载 [`七相仙录.html`](七相仙录.html)（约 5 MB，含音乐与立绘），双击即可游玩 |
+| **在线游玩** | 打开 [zlks2012.github.io/qixiang-xianlu](https://zlks2012.github.io/qixiang-xianlu/) |
+| **下载离线版** | 到 [Releases](https://github.com/zlks2012/qixiang-xianlu/releases/latest) 下载 `qixiang-xianlu-vX.X.X.html`，双击即玩 |
+| **离线单文件** | 仓库内 [`七相仙录.html`](七相仙录.html)（约 5 MB，含音乐与立绘） |
 | **本地开发** | 克隆仓库后直接打开 `index.html`，或 `node build-standalone.js` 重新打包 |
 
 游戏进度自动保存在浏览器本地（`localStorage`），并支持导出 / 导入 JSON 存档。

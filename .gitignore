@@ -20,3 +20,6 @@ tests/*.tmp
 
 # WorkBuddy 项目数据
 .workbuddy-ai/
+
+# 发布构建产物
+qixiang-xianlu-v*.html
