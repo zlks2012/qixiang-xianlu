@@ -229,7 +229,7 @@ async function browserTests() {
     await sleep(300);
     assert(await cdp.eval('document.querySelectorAll("[data-action=buy-listing]").length >= 7'), '交易行应渲染在售商品');
     const goldBefore = await cdp.eval('QXGame.getState().gold');
-    await cdp.eval(`document.querySelector('[data-action="buy-listing"]').click()`);
+    await cdp.eval(`[...document.querySelectorAll('[data-action="buy-listing"]')].find(b => !b.disabled).click()`);
     await sleep(250);
     assert(await cdp.eval('QXGame.getState().gold') < goldBefore, '购买应扣灵石');
     await cdp.eval(`document.querySelector('[data-action="market-tab"][data-sub="sell"]').click()`);

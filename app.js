@@ -1328,6 +1328,12 @@
       case 'use-skill': doRound({ type: 'skill', id: el.getAttribute('data-id') }); break;
       case 'use-item': doRound({ type: 'item', id: el.getAttribute('data-id') }); break;
       case 'toggle-auto': toggleAuto(); break;
+      case 'toggle-fullscreen': toggleFullscreen(); break;
+      case 'toggle-more': {
+        var tb = document.querySelector('.topbar');
+        if (tb) tb.classList.toggle('more-open');
+        break;
+      }
 
       // ---- 江湖社交 ----
       case 'social-sub': {
@@ -1459,6 +1465,29 @@
     document.addEventListener(evt, unlockAudioOnce, { once: true, passive: true });
   });
 
+  function toggleFullscreen() {
+    var el = document.documentElement;
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) req.call(el);
+        else toast('当前浏览器不支持全屏 API，页面已按视口铺满显示', true);
+      } else {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+      }
+    } catch (err) { toast('全屏切换失败：' + err.message, false); }
+  }
+  function syncFullscreenBtn() {
+    var btn = document.getElementById('fullscreen-btn');
+    if (!btn) return;
+    var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    btn.textContent = on ? '退出全屏' : '全屏';
+    document.body.classList.toggle('is-fullscreen', on);
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenBtn);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenBtn);
+
   document.addEventListener('click', function (e) {
     if (window.GameBGM) GameBGM.unlock();
     var obEl = e.target.closest('[data-ob]');
@@ -1507,9 +1536,16 @@
     var actEl = e.target.closest('[data-action]');
     if (actEl) {
       if (actEl.tagName === 'BUTTON' && actEl.disabled) return;
-      handleAction(actEl.getAttribute('data-action'), actEl);
+      var actName = actEl.getAttribute('data-action');
+      if (actName !== 'toggle-more') {
+        var openBar = document.querySelector('.topbar.more-open');
+        if (openBar) openBar.classList.remove('more-open');
+      }
+      handleAction(actName, actEl);
       return;
     }
+    var openTopbar = document.querySelector('.topbar.more-open');
+    if (openTopbar && !e.target.closest('.top-actions')) openTopbar.classList.remove('more-open');
 
     if (e.target.id === 'modal-root' && ui.modalOpen) closeModal();
   });

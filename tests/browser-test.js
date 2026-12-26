@@ -222,10 +222,10 @@ async function getPageTarget() {
     let bannerOk = false;
     for (let i = 0; i < 20; i++) {
       await sleep(100);
-      if (await cdp.eval('!!document.querySelector(".battle-stage .result-banner")')) { bannerOk = true; break; }
+      if (await cdp.eval('!!document.querySelector(".battle-stage .vfx-result-banner")')) { bannerOk = true; break; }
     }
     assert(bannerOk, '战斗胜利应显示结果字卡');
-    assert((await cdp.eval(`document.querySelector('.result-banner .result-word').textContent`)).includes('胜利'));
+    assert((await cdp.eval(`document.querySelector('.vfx-result-banner .vfx-result-word').textContent`)).includes('胜利'));
     await cdp.shot('shot-03d-result-banner.png');
     await sleep(1600);
     console.log('  PASS 奥义领域、连击计数与结果字卡');
@@ -243,6 +243,32 @@ async function getPageTarget() {
       await cdp.eval(`document.querySelector('[data-action="use-item"][data-id="rope"]')?.click()`);
     }
     console.log('  PASS 创角、地图进入、技能施放、普攻与道具指令');
+
+    // 回归：战斗结束后结算横幅（含「返回城镇」）不被 vfx 结果字卡误删，且按钮可点
+    await cdp.eval(`(() => {
+      const s = QXGame.getState();
+      GameEngine.startBattle(s, { mode: 'wild' });
+      s.battle.ended = true; s.battle.result = 'victory';
+      s.battle.rewardSummary = { exp: 12, gold: 8, potential: 2, dao: 1, drops: [] };
+      QXGame.render();
+      BattleVFX.playEvents([], { result: 'victory' });
+    })()`);
+    await sleep(700);
+    assert(await cdp.eval(`!!document.querySelector('.result-banner [data-action="close-result"]')`), '战斗结束后应显示结算横幅与返回城镇按钮');
+    const closeRect = await cdp.eval(`(() => {
+      const b = document.querySelector('.result-banner [data-action="close-result"]');
+      if (!b) return null;
+      const r = b.getBoundingClientRect();
+      const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { w: r.width, h: r.height, hit: !!(el && (el === b || b.contains(el))) };
+    })()`);
+    assert(closeRect && closeRect.w > 20 && closeRect.h > 14, '返回城镇按钮应可见且有尺寸');
+    assert(closeRect.hit, '返回城镇按钮不应被特效层遮挡');
+    await cdp.shot('shot-03e-settlement-banner.png');
+    await cdp.eval(`document.querySelector('.result-banner [data-action="close-result"]').click()`);
+    await sleep(150);
+    assert(await cdp.eval('QXGame.getState().battle === null'), '点击返回城镇后应结束战斗');
+    console.log('  PASS 结算横幅保留且返回城镇可点击');
 
     // 功法升级页
     await cdp.eval(`document.querySelector('[data-tab="role"]').click()`);

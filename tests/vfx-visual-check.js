@@ -168,13 +168,13 @@ function rectCheck(name, r, opts) {
     // --- 结果字卡 ---
     await cdp.eval(`BattleVFX.playEvents([], { result: 'victory' })`);
     let bannerSeen = false;
-    for (let i = 0; i < 25; i++) { await sleep(80); if (await cdp.eval('!!document.querySelector(".result-banner")')) { bannerSeen = true; break; } }
+    for (let i = 0; i < 25; i++) { await sleep(80); if (await cdp.eval('!!document.querySelector(".vfx-result-banner")')) { bannerSeen = true; break; } }
     report.push(['结果字卡 DOM 存在', bannerSeen]);
     if (bannerSeen) {
       await sleep(180);
       const bi = await cdp.eval(`(() => {
-        const el = document.querySelector('.result-banner'); const r = el.getBoundingClientRect();
-        const w = el.querySelector('.result-word'); const wr = w.getBoundingClientRect();
+        const el = document.querySelector('.vfx-result-banner'); const r = el.getBoundingClientRect();
+        const w = el.querySelector('.vfx-result-word'); const wr = w.getBoundingClientRect();
         const cs = getComputedStyle(w);
         return { rect: {left:r.left,top:r.top,width:r.width,height:r.height,right:r.right,bottom:r.bottom},
           word: w.textContent, wordSize: parseFloat(cs.fontSize), letterSpacing: cs.letterSpacing,
@@ -207,7 +207,7 @@ function rectCheck(name, r, opts) {
       const de = document.documentElement;
       const out = { scrollW: de.scrollWidth, clientW: de.clientWidth, issues: [] };
       if (out.scrollW > out.clientW + 2) out.issues.push('横向溢出 ' + out.scrollW + '>' + out.clientW);
-      ['.phase-domain', '.combo-counter', '.result-banner'].forEach(sel => {
+      ['.phase-domain', '.combo-counter', '.vfx-result-banner'].forEach(sel => {
         const el = document.querySelector(sel); if (!el) return;
         const r = el.getBoundingClientRect();
         if (r.width > de.clientWidth + 6) out.issues.push(sel + ' 宽度超出视口 ' + r.width.toFixed(0));

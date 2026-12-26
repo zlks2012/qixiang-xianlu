@@ -467,16 +467,16 @@
     }
   }
 
-  // 战斗结果动态字卡
+  // 战斗结果动态字卡（使用 vfx- 前缀，避免与结算横幅 .result-banner 冲突）
   function showResultBanner(word, sub, color) {
     var stage = document.querySelector('.battle-stage');
     if (!stage) return;
-    stage.querySelectorAll('.result-banner').forEach(function (el) { el.remove(); });
+    stage.querySelectorAll('.vfx-result-banner').forEach(function (el) { el.remove(); });
     var el = document.createElement('div');
-    el.className = 'result-banner';
+    el.className = 'vfx-result-banner';
     el.style.setProperty('--fx-c', color);
-    el.innerHTML = '<div class="result-word">' + word + '</div><div class="result-sub">' + sub + '</div>' +
-      '<div class="result-line"></div>';
+    el.innerHTML = '<div class="vfx-result-word">' + word + '</div><div class="vfx-result-sub">' + sub + '</div>' +
+      '<div class="vfx-result-line"></div>';
     stage.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
   }
