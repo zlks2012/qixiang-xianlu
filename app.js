@@ -264,7 +264,7 @@
         '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">四、加点、相性与养成</b><p class="dim small">升级得 <b>5 属性点 + 1 相性点</b>。体魄加气血双防，灵力加法力法攻，力道加物攻，身法加速度暴击闪避。每点相性提供 <b>+2% 本相伤害、+1.2% 本相伤害抗性、+1.1% 对应障碍抗性</b>，并小幅提高对应障碍成算。潜能用于升功法，灵石用于买药、买装备与强化。</p></div>' +
         '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">五、灵宠、捕捉与自动历练</b><p class="dim small">灵宠每回合自动行动，可在战场右上切换策略：<b>灵技优先 / 普攻集火 / 护主护盾</b>。战斗中使用【缚灵索】可捕捉非首领敌人，先把目标打到半血以下成算更高。灵宠栏最多 14 只。<br>开启<b>自动历练</b>后，系统会智能吃药、解控、放功法，并在战斗间隙免费回城调息（镇妖塔、首领战请留意强度）。</p></div>' +
         '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">六、相性特效与画面</b><p class="dim small">战斗会按攻击的真实相性播放专属弹道、粒子、冲击环与音效，并显示伤害、暴击、护盾吸收和状态飘字。人物、灵宠与门派均配有原创国风立绘。顶栏【特效：全开 / 省电】可随时切换：省电档会大幅减少粒子和关闭震屏，适合低配电脑。</p></div>' +
-        '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">七、江湖社交 · 世界频道、道友与交易行</b><p class="dim small">这是<b>纯单机模拟江湖</b>，所有道友、世界频道消息与交易行情均随游戏世界在本地生成，无需联网或注册。<br><b>世界频道</b>会不定时传来道友闲谈与传檄公告，可点「结识」把陌生人加为道友，也可自己传音；<b>道友名录</b>支持拱手问候、赠礼（灵石/丹药/装备，按性格喜好加成好感）、论道切磋与邀约同行（好感 ≥20 可邀，下场战斗获护盾与攻势加持）。<br><b>交易行</b>可淘货、寄售背包装备（5% 手续费，定价越合理越易被道友买走）或交付江湖求购单（溢价收购）。<b>坊市商铺</b>新增「珍宝阁」，可兑换灵宠蛋、悟道灵丹、万年道香与盲盒法器。</p></div>' +
+        '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">七、江湖社交 · 世界频道、道友与交易行</b><p class="dim small">这是<b>纯单机模拟江湖</b>，所有道友、世界频道消息与交易行情均随游戏世界在本地生成，无需联网或注册。<br><b>世界频道</b>会不定时传来道友闲谈与传檄公告，可点「结识」把陌生人加为道友，也可自己传音；<b>道友名录</b>支持拱手问候（每人每日 1 次）、私聊传音（每日前 5 条涨好感）、赠礼（灵石/丹药/装备，每日 3 次，按性格喜好加成好感）、论道切磋（每日 3 场）与邀约同行（好感 ≥20 可邀，下场战斗获护盾与攻势加持）。<br><b>交易行</b>可淘货、寄售背包装备（5% 手续费，定价越合理越易被道友买走）或交付江湖求购单（溢价收购）。<b>坊市商铺</b>新增「珍宝阁」，可兑换灵宠蛋、悟道灵丹、万年道香与盲盒法器。</p></div>' +
         '<p class="muted small">键盘操作：1 普攻，2~9 施展对应功法，空格 防御调息，A 开关自动历练。战斗中无法换装或回城；战败不会掉级，只会损失少量灵石。</p>'
     });
   }
@@ -931,6 +931,7 @@
       var sect = D.SECTS.filter(function (s) { return s.id === cur.sectId; })[0];
       var prof = D.PROFESSIONS.filter(function (p) { return p.id === cur.profId; })[0];
       var pers = S.persOf(cur), tier = S.friendTier(cur.favor || 0);
+      var gLeft = S.greetLeft(cur), cLeft = S.chatFavorLeft(cur);
       var chats = (cur.chats || []).map(function (c) {
         return '<div class="chat-line ' + esc(c.from) + '"><span class="chat-bubble">' + esc(c.text) + '</span></div>';
       }).join('') || '<div class="small muted" style="text-align:center;padding:24px 0">尚未传音，打个招呼吧。</div>';
@@ -947,7 +948,7 @@
         '<div class="tiny muted mt-6">性格：' + esc(pers.name) + '（喜好' + esc(pers.like) + '） · ' + esc(pers.desc) + '</div>' +
         '<div class="tiny dim mt-6">近况：' + esc(cur.status) + ' · 战力 ' + cur.power + '</div>' +
         '<div class="between tiny mt-8"><span class="muted">好感度</span><span style="color:' + tier.color + '">' + (cur.favor || 0) + '/100</span></div><div class="favor-track"><i style="width:' + (cur.favor || 0) + '%"></i></div></div></div>' +
-        '<div class="btn-row mt-10"><button class="btn btn-xs btn-primary" data-action="greet-friend" data-id="' + esc(cur.id) + '">拱手问候</button>' +
+        '<div class="btn-row mt-10"><button class="btn btn-xs btn-primary" data-action="greet-friend" data-id="' + esc(cur.id) + '" ' + (gLeft <= 0 ? 'disabled ' : '') + 'title="每日可问候 1 次">' + (gLeft > 0 ? '拱手问候' : '今日已问候') + '</button>' +
         '<button class="btn btn-xs" data-action="gift-panel" data-id="' + esc(cur.id) + '">' + (ui.giftPanel ? '收起赠礼' : '赠礼') + '</button>' +
         '<button class="btn btn-xs" data-action="duel-friend" data-id="' + esc(cur.id) + '">论道切磋</button>' +
         '<button class="btn btn-xs" data-action="invite-friend" data-id="' + esc(cur.id) + '">邀约同行</button></div>' +
@@ -957,7 +958,7 @@
           '<div class="btn-row mt-6"><select id="gift-cons" class="input btn-xs">' + consOpts + '</select><button class="btn btn-xs btn-primary" data-action="gift-cons" data-id="' + esc(cur.id) + '">赠丹药</button></div>' +
           '<div class="btn-row mt-6"><select id="gift-equip" class="input btn-xs">' + (equipOpts || '<option value="">背包中暂无装备</option>') + '</select><button class="btn btn-xs btn-primary" data-action="gift-equip" data-id="' + esc(cur.id) + '" ' + (!equipOpts ? 'disabled' : '') + '>赠装备</button></div>' +
           '<div class="tiny muted mt-6">相性相合额外 +2 好感；情谊分初识、点头之交、道友、知己、莫逆之交五阶。</div></div>' : '') +
-        '<div class="section-caption mt-10"><span>与「' + esc(cur.name) + '」的传音</span><span class="tiny">' + (cur.chats || []).length + ' 条</span></div>' +
+        '<div class="section-caption mt-10"><span>与「' + esc(cur.name) + '」的传音</span><span class="tiny">' + (cur.chats || []).length + ' 条 · 今日涨好感 ' + cLeft + '/5</span></div>' +
         '<div class="chat-feed" id="chat-feed">' + chats + '</div>' +
         '<div class="social-input-row"><input id="friend-chat-input" class="input" maxlength="80" placeholder="私聊传音，回车发送…" data-friend="' + esc(cur.id) + '" /><button class="btn btn-primary btn-sm" data-action="send-chat" data-id="' + esc(cur.id) + '">发送</button></div>' +
         '</div></div>';

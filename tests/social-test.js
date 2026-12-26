@@ -50,6 +50,19 @@ function nodeTests() {
   assert(npc.favor >= 4, '多轮互动后好感应累积');
   console.log('  PASS 私聊、赠礼（性格加成）与论道切磋');
 
+  // 每日上限：问候每人每日 1 次、私聊每日前 5 条涨好感（防无限刷）
+  const gr1 = S.greetFriend(s, npc.id);
+  assert(gr1.ok && gr1.favorGain > 0, '首次问候应成功并涨好感');
+  const favAfterGreet = npc.favor;
+  const gr2 = S.greetFriend(s, npc.id);
+  assert(!gr2.ok && npc.favor === favAfterGreet, '同日重复问候应被拒绝且不加好感');
+  let lastGain = 1;
+  for (let i = 0; i < 8; i++) { const r = S.chatFriend(s, npc.id, '再聊一句' + i); assert(r.ok, '传音应始终可发送'); lastGain = r.favorGain; }
+  assert.strictEqual(lastGain, 0, '当日传音好感达上限后不再涨好感');
+  assert.strictEqual(S.greetLeft(npc), 0, '当日问候次数应已用尽');
+  assert.strictEqual(S.chatFavorLeft(npc), 0, '当日传音好感次数应已用尽');
+  console.log('  PASS 问候每日 1 次、私聊每日好感上限');
+
   npc.favor = 25;
   const inv = S.inviteFriend(s, npc.id);
   assert(inv.ok && s.nextBattleBuff.type === 'companion', '好感达标后应可邀约同行');
@@ -214,6 +227,11 @@ async function browserTests() {
     await cdp.eval(`document.querySelector('[data-action="greet-friend"]').click()`);
     await sleep(250);
     assert(await cdp.eval('document.querySelectorAll(".chat-line").length >= 1'), '私聊记录应渲染');
+    const chatAfterGreet = await cdp.eval('document.querySelectorAll(".chat-line").length');
+    assert(await cdp.eval(`!!document.querySelector('[data-action="greet-friend"]') && document.querySelector('[data-action="greet-friend"]').disabled`), '问候后按钮应禁用并显示今日已问候');
+    await cdp.eval(`document.querySelector('[data-action="greet-friend"]').click()`);
+    await sleep(200);
+    assert.strictEqual(await cdp.eval('document.querySelectorAll(".chat-line").length'), chatAfterGreet, '重复点击问候不应再产生新消息');
     await cdp.eval(`document.querySelector('[data-action="gift-panel"]').click()`);
     await sleep(150);
     assert(await cdp.eval('!!document.querySelector(".gift-panel")'), '赠礼面板应展开');

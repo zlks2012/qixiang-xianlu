@@ -306,6 +306,22 @@
     npc.lastInteract = Date.now();
     return npc.favor;
   }
+  // 每日互动上限：问候每日 1 次/人；私聊传音每日前 5 条才涨好感（防止无限刷好感）
+  var GREET_DAILY_LIMIT = 1;
+  var CHAT_FAVOR_DAILY_LIMIT = 5;
+  function dailyCount(npc, key) {
+    var day = todayKey();
+    if (npc[key + 'Day'] !== day) { npc[key + 'Day'] = day; npc[key + 'Today'] = 0; }
+    return npc[key + 'Today'] || 0;
+  }
+  function greetLeft(npc) {
+    if (!npc) return 0;
+    return Math.max(0, GREET_DAILY_LIMIT - dailyCount(npc, 'greet'));
+  }
+  function chatFavorLeft(npc) {
+    if (!npc) return 0;
+    return Math.max(0, CHAT_FAVOR_DAILY_LIMIT - dailyCount(npc, 'chat'));
+  }
   function chatFriend(state, id, text) {
     var so = ensureState(state), npc = findFriend(so, id);
     if (!npc) return { ok: false, msg: '该道友已不在名录中。' };
@@ -316,13 +332,25 @@
     var replyPool = REPLIES.greet.slice();
     if (npc.favor >= 60) replyPool = replyPool.concat(REPLIES.close);
     var reply = fillTpl(pick(replyPool), npcVars(npc, state));
-    var gain = 1 + (npc.favor >= 60 ? 1 : 0);
-    gainFavor(state, npc, gain);
+    var gain = 0;
+    if (dailyCount(npc, 'chat') < CHAT_FAVOR_DAILY_LIMIT) {
+      gain = 1 + (npc.favor >= 60 ? 1 : 0);
+      gainFavor(state, npc, gain);
+      npc.chatToday = dailyCount(npc, 'chat') + 1;
+    }
     addChat(state, npc, reply, false);
-    return { ok: true, msg: '「' + npc.name + '」回音：' + reply, reply: reply, favorGain: gain };
+    return { ok: true, msg: '「' + npc.name + '」回音：' + reply + (gain ? '' : '（今日传音好感已达上限）'), reply: reply, favorGain: gain };
   }
   function greetFriend(state, id) {
-    return chatFriend(state, id, '道友安好，特来问候。');
+    var so = ensureState(state), npc = findFriend(so, id);
+    if (!npc) return { ok: false, msg: '该道友已不在名录中。' };
+    if (greetLeft(npc) <= 0) return { ok: false, msg: '今日已向「' + npc.name + '」拱手问候，明日再来叙话。' };
+    var res = chatFriend(state, id, '道友安好，特来问候。');
+    if (res.ok) {
+      npc.greetToday = dailyCount(npc, 'greet') + 1;
+      so.stats.greets = (so.stats.greets || 0) + 1;
+    }
+    return res;
   }
   function giftFriend(state, id, kind, key) {
     var so = ensureState(state), npc = findFriend(so, id);
@@ -597,7 +625,7 @@
     removeFriend: removeFriend, updateFriendStatus: updateFriendStatus, findFriend: findFriend,
     npcName: npcName, persOf: persOf, friendTier: friendTier, npcVars: npcVars,
     pushWorld: pushWorld, tickWorld: tickWorld, seedWorld: seedWorld, sendWorld: sendWorld,
-    chatFriend: chatFriend, greetFriend: greetFriend, giftFriend: giftFriend, duelFriend: duelFriend, inviteFriend: inviteFriend,
+    chatFriend: chatFriend, greetFriend: greetFriend, greetLeft: greetLeft, chatFavorLeft: chatFavorLeft, giftFriend: giftFriend, duelFriend: duelFriend, inviteFriend: inviteFriend,
     tickMarket: tickMarket, listItem: listItem, cancelListing: cancelListing, buyListing: buyListing, sellToWant: sellToWant,
     buySpecial: buySpecial, specialPrice: specialPrice, playerPower: playerPower
   };
