@@ -1467,6 +1467,15 @@
       state.nextBattleBuff = null;
       addLog(state, '灵泉余韵在你体内流转：开局获得厚盾与灵力加持！', 'reward', '水');
     }
+    if (state.nextBattleBuff && state.nextBattleBuff.type === 'companion') {
+      var cb = state.nextBattleBuff;
+      b.player.shield += Math.round(st.maxHp * 0.14);
+      if (b.pet) b.pet.shield += Math.round(b.pet.maxHp * 0.12);
+      addStatusObj(b.player, 'atkUp', 3, 1, 0);
+      addStatusObj(b.player, 'matkUp', 3, 1, 0);
+      state.nextBattleBuff = null;
+      addLog(state, '道友「' + (cb.npcName || '同行修士') + '」与你并肩而立，为你们布下护身罡气并增益攻势！', 'reward', cb.phase || bPhase);
+    }
 
     var names = enemies.map(function (e) { return '【' + e.phase + '·' + e.name + '】'; }).join('、');
     addLog(state, '—— 第 1 回合 · 遭遇战 —— 你在 ' + bName + '（地脉主相：' + bPhase + '）遭遇 ' + names + '。', 'system', bPhase);

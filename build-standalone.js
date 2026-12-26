@@ -15,6 +15,7 @@ const parts = {
   'vfx.js': read('vfx.js'),
   'audio-assets.js': read('audio-assets.js'),
   'bgm.js': read('bgm.js'),
+  'social.js': read('social.js'),
   'app.js': read('app.js')
 };
 

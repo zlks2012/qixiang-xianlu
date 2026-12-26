@@ -172,7 +172,7 @@ button:disabled { cursor: not-allowed; opacity: 0.46; }
 
 /* 中央标签与通用卡片 */
 .main-tabs {
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 5px; border-radius: 12px;
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 5px; border-radius: 12px;
   border: 1px solid var(--line); background: rgba(16,24,32,0.94); position: sticky; top: 82px; z-index: 20; backdrop-filter: blur(10px);
 }
 .tab-btn {
@@ -704,4 +704,52 @@ kbd { font-family: var(--sans); font-size: 10px; padding: 1px 4px; border-radius
 }
 @media (prefers-reduced-motion: reduce) {
   .result-banner, .combo-counter, .phase-domain, .domain-circle, .domain-rays, .domain-rune { animation-duration: 0.01s !important; }
+}
+
+/* ================= 江湖社交：世界频道 / 道友 / 交易行 ================= */
+.social-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.social-nav .btn.active { background: linear-gradient(180deg, rgba(212,178,84,.2), rgba(212,178,84,.08)); border-color: var(--line-strong); color: var(--gold-bright); }
+.social-count { font-size: 10px; padding: 0 5px; border-radius: 8px; background: rgba(255,255,255,.09); color: var(--gold-bright); }
+.social-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 10px; align-items: start; }
+.social-layout-friends { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 10px; align-items: start; }
+.world-feed, .chat-feed { height: 420px; overflow-y: auto; padding: 10px 12px; background: rgba(7,11,16,.76); border: 1px solid rgba(255,255,255,.06); border-radius: 10px; font-size: 12px; line-height: 1.65; }
+.chat-feed { height: 260px; }
+.world-msg { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.035); display: flex; gap: 7px; align-items: baseline; animation: logIn .2s ease; }
+.world-msg:last-child { border-bottom: 0; }
+.world-time { flex-shrink: 0; font-size: 10px; color: rgba(255,255,255,.28); font-family: var(--sans); }
+.world-msg.system { color: var(--gold-bright); font-family: var(--serif); }
+.world-msg.self { color: #9dd6ff; }
+.world-who { font-weight: 700; flex-shrink: 0; }
+.world-text { color: var(--text-dim); word-break: break-word; flex: 1; min-width: 0; }
+.world-befriend { flex-shrink: 0; }
+.social-input-row { display: flex; gap: 6px; margin-top: 8px; }
+.social-input-row .input { flex: 1; min-width: 0; }
+.online-friend { padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.06); background: rgba(10,16,22,.6); margin-bottom: 6px; cursor: pointer; transition: all .15s; }
+.online-friend:hover { border-color: rgba(212,178,84,.38); }
+.online-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); flex-shrink: 0; }
+.online-dot.off { background: var(--muted); box-shadow: none; }
+.friend-row { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 9px; border: 1px solid rgba(255,255,255,.06); background: rgba(10,16,22,.62); margin-bottom: 6px; cursor: pointer; transition: all .15s; text-align: left; width: 100%; color: var(--text); }
+.friend-row:hover { border-color: rgba(212,178,84,.36); }
+.friend-row.selected { border-color: var(--gold); background: rgba(212,178,84,.09); box-shadow: inset 0 -2px var(--gold); }
+.friend-portrait { width: 42px; height: 48px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); flex-shrink: 0; }
+.friend-detail-head { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 11px; background: radial-gradient(circle at 10% 40%, var(--friend-soft, rgba(212,178,84,.12)), transparent 60%), rgba(12,19,26,.8); border: 1px solid var(--line); }
+.friend-portrait-lg { width: 74px; height: 86px; border-radius: 10px; border: 1.5px solid var(--friend-c, var(--gold)); flex-shrink: 0; }
+.favor-track { height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 4px; }
+.favor-track i { display: block; height: 100%; background: linear-gradient(90deg, #62c28e, #f0a64b); border-radius: 6px; }
+.chat-line { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.03); }
+.chat-line.self { text-align: right; color: #9dd6ff; }
+.chat-line.npc { text-align: left; color: var(--text-dim); }
+.chat-bubble { display: inline-block; max-width: 82%; text-align: left; padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,.05); font-size: 12px; line-height: 1.5; }
+.chat-line.self .chat-bubble { background: rgba(88,176,230,.12); border: 1px solid rgba(88,176,230,.2); }
+.gift-panel { margin-top: 8px; padding: 10px; border-radius: 9px; border: 1px solid rgba(212,178,84,.28); background: rgba(212,178,84,.05); }
+.market-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.want-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(88,199,147,.22); background: rgba(88,199,147,.045); margin-bottom: 7px; }
+.want-matches { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+@media (max-width: 980px) {
+  .social-layout, .social-layout-friends, .market-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .main-tabs { display: flex; }
+  .tab-btn { flex: 1 0 auto; font-size: 11px; padding: 7px 5px; }
+  .friend-detail-head { flex-direction: column; align-items: flex-start; }
 }

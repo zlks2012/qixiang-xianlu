@@ -3,6 +3,7 @@
   'use strict';
 
   var E = window.GameEngine;
+  var S = window.GameSocial;
   var D = window.GAME_DATA;
   var A = window.GAME_ASSETS || { portraits: {}, pets: {} };
   var PHASE_ASCII = { '日': 'sun', '月': 'moon', '金': 'metal', '木': 'wood', '水': 'water', '火': 'fire', '土': 'earth' };
@@ -33,7 +34,11 @@
     sound: true,
     modalOpen: false,
     confirmCb: null,
-    ob: null
+    ob: null,
+    socialSub: 'world',
+    selectedFriend: null,
+    giftPanel: false,
+    marketTab: 'buy'
   };
 
   try { ui.sound = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (err) {}
@@ -259,6 +264,7 @@
         '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">四、加点、相性与养成</b><p class="dim small">升级得 <b>5 属性点 + 1 相性点</b>。体魄加气血双防，灵力加法力法攻，力道加物攻，身法加速度暴击闪避。每点相性提供 <b>+2% 本相伤害、+1.2% 本相伤害抗性、+1.1% 对应障碍抗性</b>，并小幅提高对应障碍成算。潜能用于升功法，灵石用于买药、买装备与强化。</p></div>' +
         '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">五、灵宠、捕捉与自动历练</b><p class="dim small">灵宠每回合自动行动，可在战场右上切换策略：<b>灵技优先 / 普攻集火 / 护主护盾</b>。战斗中使用【缚灵索】可捕捉非首领敌人，先把目标打到半血以下成算更高。灵宠栏最多 14 只。<br>开启<b>自动历练</b>后，系统会智能吃药、解控、放功法，并在战斗间隙免费回城调息（镇妖塔、首领战请留意强度）。</p></div>' +
         '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">六、相性特效与画面</b><p class="dim small">战斗会按攻击的真实相性播放专属弹道、粒子、冲击环与音效，并显示伤害、暴击、护盾吸收和状态飘字。人物、灵宠与门派均配有原创国风立绘。顶栏【特效：全开 / 省电】可随时切换：省电档会大幅减少粒子和关闭震屏，适合低配电脑。</p></div>' +
+        '<div class="info-card" style="margin-bottom:10px"><b class="gold serif">七、江湖社交 · 世界频道、道友与交易行</b><p class="dim small">这是<b>纯单机模拟江湖</b>，所有道友、世界频道消息与交易行情均随游戏世界在本地生成，无需联网或注册。<br><b>世界频道</b>会不定时传来道友闲谈与传檄公告，可点「结识」把陌生人加为道友，也可自己传音；<b>道友名录</b>支持拱手问候、赠礼（灵石/丹药/装备，按性格喜好加成好感）、论道切磋与邀约同行（好感 ≥20 可邀，下场战斗获护盾与攻势加持）。<br><b>交易行</b>可淘货、寄售背包装备（5% 手续费，定价越合理越易被道友买走）或交付江湖求购单（溢价收购）。<b>坊市商铺</b>新增「珍宝阁」，可兑换灵宠蛋、悟道灵丹、万年道香与盲盒法器。</p></div>' +
         '<p class="muted small">键盘操作：1 普攻，2~9 施展对应功法，空格 防御调息，A 开关自动历练。战斗中无法换装或回城；战败不会掉级，只会损失少量灵石。</p>'
     });
   }
@@ -393,6 +399,8 @@
     for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === ui.tab);
     document.getElementById('bag-count').textContent = state.bag.length;
     document.getElementById('role-dot').classList.toggle('hidden', !(state.statPoints > 0 || state.phasePool > 0));
+    var sd = document.getElementById('social-dot');
+    if (sd) sd.classList.toggle('hidden', !(S && S.ensureState(state).unread > 0));
     document.getElementById('sound-btn').textContent = '音效：' + (ui.sound ? '开' : '关');
     var vb = document.getElementById('vfx-btn');
     if (vb) vb.textContent = window.BattleVFX && BattleVFX.getMode() === 'low' ? '特效：省电' : '特效：全开';
@@ -749,7 +757,7 @@
     return Math.round(st.atk * 1.2 + st.matk * 1.2 + st.maxHp * 0.22 + (st.def + st.mdef) * 0.8 + st.spd * 2 + st.crit * 8);
   }
 
-  function itemCardHtml(it, context) {
+  function itemCardHtml(it, context, actionId) {
     var r = D.RARITIES[it.rarity];
     var aff = (it.affixes || []).map(function (a) { return '<span>◆ ' + esc(a.label) + '</span>'; }).join('');
     var head = '<div class="between wrap"><h4 style="color:' + r.color + '">' + esc(it.name) + (it.enhance ? ' <span class="gold">+' + it.enhance + '</span>' : '') + '</h4><span class="tag" style="color:' + r.color + '">' + r.name + '</span></div>';
@@ -765,6 +773,8 @@
         '<button class="btn btn-xs" data-action="enhance-item" data-id="' + it.uid + '">强化</button><button class="btn btn-xs btn-ghost" style="margin-left:auto" data-action="sell-item" data-id="' + it.uid + '">卖 ' + E.itemSellPrice(it) + '</button></div>';
     } else if (context === 'shop') {
       actions = '<div class="between mt-6"><span class="gold small">售价 ' + it.price + ' 灵石</span><button class="btn btn-xs btn-primary" data-action="buy-shop-item" data-id="' + it.uid + '" ' + (state.gold < it.price ? 'disabled' : '') + '>购买</button></div>';
+    } else if (context === 'market') {
+      actions = '<div class="between mt-6"><span class="gold small">标价 ' + it.price + ' 灵石</span><button class="btn btn-xs btn-primary" data-action="buy-listing" data-id="' + esc(actionId || it.uid) + '" ' + (state.gold < it.price ? 'disabled' : '') + '>购入</button></div>';
     }
     return '<div class="item-card" style="border-color:' + r.color + '55">' + head + meta + body + actions + '</div>';
   }
@@ -842,7 +852,164 @@
           if (!it) return '';
           var info = E.enhanceInfo(it);
           return '<button class="btn btn-xs" data-action="enhance-item" data-id="' + it.uid + '" title="花费 ' + info.cost + ' 灵石，成功率 ' + Math.round(info.rate * 100) + '%" ' + (info.max || state.gold < info.cost ? 'disabled' : '') + '>' + esc(D.SLOTS[s].name + ' +' + it.enhance) + '</button>';
-        }).join('') + '</div></div></div></div>';
+        }).join('') + '</div></div></div></div>' +
+      renderTreasureShop();
+  }
+
+  function renderTreasureShop() {
+    if (!S) return '';
+    var cards = Object.keys(S.SPECIALS).map(function (k) {
+      var sp = S.SPECIALS[k], price = S.specialPrice(k, state);
+      return '<div class="info-card" style="border-top:2px solid ' + pc(sp.phase) + '"><div class="between"><b class="serif" style="font-size:15px">' + esc(sp.name) + '</b>' + pBadge(sp.phase) + '</div>' +
+        '<p class="small dim mt-6" style="min-height:36px">' + esc(sp.desc) + '</p>' +
+        '<div class="between mt-6"><span class="gold small">兑换 ' + price + ' 灵石</span><button class="btn btn-xs btn-primary" data-action="buy-special" data-id="' + k + '" ' + (state.gold < price ? 'disabled' : '') + '>兑换</button></div></div>';
+    }).join('');
+    return '<div class="panel mt-8"><div class="panel-head"><h3>珍宝阁 · 灵石兑换</h3><span class="small muted">灵宠蛋 · 悟道灵丹 · 盲盒法器</span></div><div class="panel-body"><div class="card-grid grid-3">' + cards + '</div></div></div>';
+  }
+
+  // ---------------- 主区域：江湖社交 ----------------
+  function fmtTime(ts) {
+    var d = new Date(ts || Date.now());
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function renderSocialView() {
+    if (!S) return '<div class="panel"><div class="panel-body">社交模块未加载</div></div>';
+    var so = S.ensureState(state);
+    S.seedWorld(state);
+    S.tickMarket(state);
+    S.updateFriendStatus(state);
+    var myListings = so.market.filter(function (l) { return l.kind === 'player'; }).length;
+    var nav = '<div class="social-nav">' +
+      '<button class="btn btn-sm ' + (ui.socialSub === 'world' ? 'active' : '') + '" data-action="social-sub" data-sub="world">世界频道' + (so.unread ? '<span class="social-count">' + Math.min(99, so.unread) + '</span>' : '') + '</button>' +
+      '<button class="btn btn-sm ' + (ui.socialSub === 'friends' ? 'active' : '') + '" data-action="social-sub" data-sub="friends">道友名录<span class="social-count">' + so.friends.length + '</span></button>' +
+      '<button class="btn btn-sm ' + (ui.socialSub === 'market' ? 'active' : '') + '" data-action="social-sub" data-sub="market">交易行' + (myListings ? '<span class="social-count">' + myListings + '</span>' : '') + '</button>' +
+      '<span class="small muted" style="margin-left:auto;align-self:center">纯单机模拟 · 道友与行情皆随游戏世界流转</span></div>';
+    if (ui.socialSub === 'world') return nav + renderWorldPanel(so);
+    if (ui.socialSub === 'friends') return nav + renderFriendsPanel(so);
+    return nav + renderMarketPanel(so);
+  }
+
+  function renderWorldPanel(so) {
+    var msgs = so.world.slice().reverse().map(function (m) {
+      var cls = m.type === 'system' ? 'system' : m.type === 'self' ? 'self' : 'chat';
+      var who = m.type === 'system' ? '' : '<span class="world-who" style="color:' + pc(m.phase) + '">[' + esc(m.speaker) + ']</span>';
+      var befriend = m.stranger && m.speakerId ? '<button class="btn btn-xs btn-ghost world-befriend" data-action="add-friend" data-id="' + esc(m.speakerId) + '">结识</button>' : '';
+      return '<div class="world-msg ' + cls + '"><span class="world-time">' + fmtTime(m.time) + '</span>' + who + '<span class="world-text">' + esc(m.text) + '</span>' + befriend + '</div>';
+    }).join('') || '<div class="small muted">频道初开，静候传音……</div>';
+    var online = so.friends.filter(function (f) { return f.online; }).slice(0, 9).map(function (f) {
+      return '<div class="online-friend" data-action="goto-friend" data-id="' + esc(f.id) + '"><div class="between"><span class="flex"><span class="online-dot"></span><b class="small">' + esc(f.name) + '</b></span>' + pBadge(f.phase) + '</div>' +
+        '<div class="tiny muted mt-6">' + esc(f.status) + '</div></div>';
+    }).join('');
+    return '<div class="social-layout"><div class="panel"><div class="panel-head"><h3>世界频道</h3><span class="small muted">传音四方 · 每过片刻便有新消息</span></div><div class="panel-body">' +
+      '<div class="world-feed" id="world-feed">' + msgs + '</div>' +
+      '<div class="social-input-row"><input id="world-input" class="input" maxlength="90" placeholder="向世界频道传音，回车发送…" /><button class="btn btn-primary btn-sm" data-action="send-world">传音</button></div>' +
+      '</div></div><div class="panel"><div class="panel-head"><h3>江湖在线</h3><span class="small muted">' + so.friends.filter(function (f) { return f.online; }).length + ' / ' + so.friends.length + '</span></div><div class="panel-body">' +
+      (online || '<div class="small muted">名录尚空，去左侧频道点「结识」结交道友。</div>') +
+      '<div class="passive-note small mt-8">点击在线道友可查看其详情与互动。</div></div></div></div>';
+  }
+
+  function renderFriendsPanel(so) {
+    var list = so.friends.slice().sort(function (a, b) { return (b.favor || 0) - (a.favor || 0); });
+    var cur = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === ui.selectedFriend) cur = list[i];
+    if (!cur && list.length) cur = list[0];
+    if (cur) ui.selectedFriend = cur.id;
+
+    var rows = list.map(function (f) {
+      var tier = S.friendTier(f.favor || 0);
+      return '<button class="friend-row ' + (cur && cur.id === f.id ? 'selected' : '') + '" data-action="select-friend" data-id="' + esc(f.id) + '">' +
+        portraitDiv(f.phase, 'friend-portrait') +
+        '<div class="grow"><div class="between"><b class="small">' + esc(f.name) + '</b><span class="online-dot ' + (f.online ? '' : 'off') + '" title="' + (f.online ? '在线' : '离线') + '"></span></div>' +
+        '<div class="tiny muted">' + esc(D.SECTS.filter(function (s) { return s.id === f.sectId; })[0].name) + ' · Lv.' + f.level + '</div>' +
+        '<div class="favor-track"><i style="width:' + (f.favor || 0) + '%"></i></div>' +
+        '<div class="tiny mt-6" style="color:' + tier.color + '">' + tier.name + ' · 好感 ' + (f.favor || 0) + '</div></div></button>';
+    }).join('') || '<div class="small muted">尚无道友。点击「茶楼寻访」或在世界频道「结识」吧。</div>';
+
+    var detail = '';
+    if (cur) {
+      var sect = D.SECTS.filter(function (s) { return s.id === cur.sectId; })[0];
+      var prof = D.PROFESSIONS.filter(function (p) { return p.id === cur.profId; })[0];
+      var pers = S.persOf(cur), tier = S.friendTier(cur.favor || 0);
+      var chats = (cur.chats || []).map(function (c) {
+        return '<div class="chat-line ' + esc(c.from) + '"><span class="chat-bubble">' + esc(c.text) + '</span></div>';
+      }).join('') || '<div class="small muted" style="text-align:center;padding:24px 0">尚未传音，打个招呼吧。</div>';
+      var consOpts = Object.keys(D.CONSUMABLES).map(function (k) {
+        return '<option value="' + k + '" ' + ((state.consumables[k] || 0) <= 0 ? 'disabled' : '') + '>' + esc(D.CONSUMABLES[k].name) + '（持有 ' + (state.consumables[k] || 0) + '）</option>';
+      }).join('');
+      var equipOpts = state.bag.map(function (it) {
+        return '<option value="' + esc(it.uid) + '">' + esc(it.name) + ' · ' + D.RARITIES[it.rarity].name + '</option>';
+      }).join('');
+      detail = '<div class="panel"><div class="panel-head"><h3>道友详情</h3><button class="btn btn-xs btn-danger-ghost" data-action="remove-friend" data-id="' + esc(cur.id) + '">除名</button></div><div class="panel-body">' +
+        '<div class="friend-detail-head" style="--friend-c:' + pc(cur.phase) + ';--friend-soft:' + ps(cur.phase) + '">' + portraitDiv(cur.phase, 'friend-portrait-lg') +
+        '<div class="grow"><div class="between wrap"><b class="serif" style="font-size:19px">' + esc(cur.name) + '</b><span class="tag tag-gold" style="color:' + tier.color + '">「' + tier.name + '」</span></div>' +
+        '<div class="small dim mt-6">' + esc(sect.name) + ' · ' + esc(prof.name) + ' · Lv.' + cur.level + ' ' + pBadge(cur.phase) + '</div>' +
+        '<div class="tiny muted mt-6">性格：' + esc(pers.name) + '（喜好' + esc(pers.like) + '） · ' + esc(pers.desc) + '</div>' +
+        '<div class="tiny dim mt-6">近况：' + esc(cur.status) + ' · 战力 ' + cur.power + '</div>' +
+        '<div class="between tiny mt-8"><span class="muted">好感度</span><span style="color:' + tier.color + '">' + (cur.favor || 0) + '/100</span></div><div class="favor-track"><i style="width:' + (cur.favor || 0) + '%"></i></div></div></div>' +
+        '<div class="btn-row mt-10"><button class="btn btn-xs btn-primary" data-action="greet-friend" data-id="' + esc(cur.id) + '">拱手问候</button>' +
+        '<button class="btn btn-xs" data-action="gift-panel" data-id="' + esc(cur.id) + '">' + (ui.giftPanel ? '收起赠礼' : '赠礼') + '</button>' +
+        '<button class="btn btn-xs" data-action="duel-friend" data-id="' + esc(cur.id) + '">论道切磋</button>' +
+        '<button class="btn btn-xs" data-action="invite-friend" data-id="' + esc(cur.id) + '">邀约同行</button></div>' +
+        (ui.giftPanel ? '<div class="gift-panel"><div class="small gold">赠礼（每人每日 3 次 · 喜好加成）</div>' +
+          '<div class="btn-row mt-6"><span class="tiny muted">赠灵石：</span>' +
+          [100, 300, 500].map(function (n) { return '<button class="btn btn-xs" data-action="gift-gold" data-id="' + esc(cur.id) + '" data-count="' + n + '" ' + (state.gold < n ? 'disabled' : '') + '>' + n + '</button>'; }).join('') + '</div>' +
+          '<div class="btn-row mt-6"><select id="gift-cons" class="input btn-xs">' + consOpts + '</select><button class="btn btn-xs btn-primary" data-action="gift-cons" data-id="' + esc(cur.id) + '">赠丹药</button></div>' +
+          '<div class="btn-row mt-6"><select id="gift-equip" class="input btn-xs">' + (equipOpts || '<option value="">背包中暂无装备</option>') + '</select><button class="btn btn-xs btn-primary" data-action="gift-equip" data-id="' + esc(cur.id) + '" ' + (!equipOpts ? 'disabled' : '') + '>赠装备</button></div>' +
+          '<div class="tiny muted mt-6">相性相合额外 +2 好感；情谊分初识、点头之交、道友、知己、莫逆之交五阶。</div></div>' : '') +
+        '<div class="section-caption mt-10"><span>与「' + esc(cur.name) + '」的传音</span><span class="tiny">' + (cur.chats || []).length + ' 条</span></div>' +
+        '<div class="chat-feed" id="chat-feed">' + chats + '</div>' +
+        '<div class="social-input-row"><input id="friend-chat-input" class="input" maxlength="80" placeholder="私聊传音，回车发送…" data-friend="' + esc(cur.id) + '" /><button class="btn btn-primary btn-sm" data-action="send-chat" data-id="' + esc(cur.id) + '">发送</button></div>' +
+        '</div></div>';
+    } else {
+      detail = '<div class="panel"><div class="panel-head"><h3>道友详情</h3></div><div class="panel-body"><div class="small muted">你还没有道友，点击左侧「茶楼寻访」或在世界频道「结识」一位吧。</div></div></div>';
+    }
+    var seekCost = 80 + state.level * 12;
+    return '<div class="social-layout-friends"><div class="panel"><div class="panel-head"><h3>道友名录</h3><button class="btn btn-xs btn-primary" data-action="seek-friend" ' + (state.gold < seekCost ? 'disabled' : '') + '>茶楼寻访（' + seekCost + '）</button></div><div class="panel-body">' + rows + '</div></div>' + detail + '</div>';
+  }
+
+  function renderMarketPanel(so) {
+    var mine = so.market.filter(function (l) { return l.kind === 'player'; });
+    var npcList = so.market.filter(function (l) { return l.kind === 'npc'; });
+    var tab = '<div class="filter-bar mb-8"><button class="btn btn-xs ' + (ui.marketTab === 'buy' ? 'btn-primary' : '') + '" data-action="market-tab" data-sub="buy">市场淘货（' + npcList.length + '）</button>' +
+      '<button class="btn btn-xs ' + (ui.marketTab === 'sell' ? 'btn-primary' : '') + '" data-action="market-tab" data-sub="sell">寄售与求购（' + mine.length + '）</button></div>';
+
+    var body = '';
+    if (ui.marketTab === 'buy') {
+      var cards = npcList.map(function (l) {
+        return '<div>' + itemCardHtml(l.item, 'market', l.id) + '<div class="tiny muted mt-6">卖家：' + esc(l.seller) + ' · ' + pBadge(l.sellerPhase) + '</div></div>';
+      }).join('') || '<div class="small muted">市场暂时空空如也，稍候片刻即有道友上新货。</div>';
+      body = '<div class="panel"><div class="panel-head"><h3>交易行 · 在售法器</h3><span class="small gold">持有灵石 ' + fmt(state.gold) + '</span></div><div class="panel-body"><div class="market-grid">' + cards + '</div>' +
+        '<div class="passive-note small mt-8">交易行商品由江湖道友挂售，价格随行情浮动；购入的装备直接进入行囊并录入图鉴。</div></div></div>';
+    } else {
+      var bagOpts = state.bag.map(function (it) {
+        return '<option value="' + esc(it.uid) + '" data-price="' + it.price + '">' + esc(it.name) + ' · ' + D.RARITIES[it.rarity].name + '（参考价 ' + it.price + '）</option>';
+      }).join('');
+      var myRows = mine.map(function (l) {
+        return '<div class="want-row"><div class="grow"><b class="small">' + esc(l.item.name) + '</b> ' + pBadge(l.item.phase) + '<div class="tiny muted mt-6">标价 ' + l.price + ' 灵石 · 参考价 ' + l.item.price + ' · 定价越合理越易售出</div></div>' +
+          '<button class="btn btn-xs btn-danger-ghost" data-action="cancel-listing" data-id="' + esc(l.id) + '">下架取回</button></div>';
+      }).join('') || '<div class="small muted">暂无寄售中的装备。</div>';
+      var wants = so.wants.map(function (w) {
+        var matches = state.bag.filter(function (it) { return it.phase === w.phase && it.slot === w.slot && it.rarity >= w.minRarity; });
+        var btns = matches.map(function (it) {
+          return '<button class="btn btn-xs btn-primary" data-action="sell-want" data-id="' + esc(w.id) + '" data-item="' + esc(it.uid) + '">交付【' + esc(it.name) + '】</button>';
+        }).join('') || '<span class="tiny muted">行囊中暂无符合要求的装备</span>';
+        return '<div class="want-row"><div class="grow"><b class="small">' + esc(w.buyer) + ' 求购</b> ' + pBadge(w.phase) + '<div class="tiny dim mt-6">' + esc(w.note) + ' · 溢价 <b class="gold">' + w.price + ' 灵石</b></div>' +
+          '<div class="want-matches">' + btns + '</div></div></div>';
+      }).join('') || '<div class="small muted">暂无求购单。</div>';
+      body = '<div class="panel"><div class="panel-head"><h3>寄售法器</h3><span class="small muted">手续费 5%，成交自动入账</span></div><div class="panel-body">' +
+        '<div class="btn-row"><select id="list-item" class="input">' + (bagOpts || '<option value="">行囊中暂无装备</option>') + '</select>' +
+        '<input id="list-price" class="input" type="number" min="20" style="width:110px" placeholder="标价" />' +
+        '<button class="btn btn-xs btn-primary" data-action="list-item" ' + (!bagOpts ? 'disabled' : '') + '>寄售</button></div>' +
+        '<div class="tiny muted mt-6">留空标价则按参考价寄售；定价在参考价 0.5~4 倍之间。道友每隔片刻会路过，定价合理更易成交。</div>' +
+        '<div class="section-caption mt-10"><span>我的寄售（' + mine.length + '/6）</span></div>' + myRows + '</div></div>' +
+        '<div class="panel mt-8"><div class="panel-head"><h3>江湖求购单</h3><span class="small muted">溢价 30%~50% 收购</span></div><div class="panel-body">' + wants + '</div></div>';
+    }
+    var st = so.stats || {};
+    return tab + body + '<div class="panel mt-8"><div class="panel-head"><h3>交易记录</h3><span class="small muted">本地江湖统计</span></div><div class="panel-body"><div class="btn-row small dim">' +
+      '<span>市场购入 <b class="gold">' + (st.trades || 0) + '</b> 笔</span><span>· 寄售成交 <b class="gold">' + (st.sold || 0) + '</b> 笔</span>' +
+      '<span>· 传音 <b class="gold">' + (st.chats || 0) + '</b> 次</span><span>· 赠礼 <b class="gold">' + (st.gifts || 0) + '</b> 次</span>' +
+      '<span>· 切磋 <b class="gold">' + (st.duels || 0) + '</b> 场</span></div></div></div>';
   }
 
   // ---------------- 主区域：七相图鉴 ----------------
@@ -940,6 +1107,7 @@
     else if (ui.tab === 'bag') root.innerHTML = renderBagView();
     else if (ui.tab === 'pet') root.innerHTML = renderPetView();
     else if (ui.tab === 'shop') root.innerHTML = renderShopView();
+    else if (ui.tab === 'social') root.innerHTML = renderSocialView();
     else if (ui.tab === 'codex') root.innerHTML = renderCodexView();
     if (window.BattleVFX && ui.tab === 'battle' && state.battle) BattleVFX.onStageRendered(state.battle.regionPhase);
     scrollLogIfNeeded();
@@ -1160,6 +1328,70 @@
       case 'use-skill': doRound({ type: 'skill', id: el.getAttribute('data-id') }); break;
       case 'use-item': doRound({ type: 'item', id: el.getAttribute('data-id') }); break;
       case 'toggle-auto': toggleAuto(); break;
+
+      // ---- 江湖社交 ----
+      case 'social-sub': {
+        ui.socialSub = el.getAttribute('data-sub') || 'world';
+        if (S) { var so = S.ensureState(state); so.unread = 0; }
+        renderAll();
+        break;
+      }
+      case 'goto-friend': {
+        ui.socialSub = 'friends';
+        ui.selectedFriend = el.getAttribute('data-id');
+        ui.giftPanel = false;
+        if (S) S.ensureState(state).unread = 0;
+        renderAll();
+        break;
+      }
+      case 'send-world': {
+        var wi = document.getElementById('world-input');
+        var r = S.sendWorld(state, wi ? wi.value : '');
+        notifyResult(r); if (r.ok) { if (wi) wi.value = ''; afterChange(); }
+        break;
+      }
+      case 'add-friend': notifyResult(S.befriendStranger(state, el.getAttribute('data-id'))); afterChange(); break;
+      case 'seek-friend': notifyResult(S.seekFriend(state)); afterChange(); break;
+      case 'select-friend': ui.selectedFriend = el.getAttribute('data-id'); ui.giftPanel = false; renderAll(); break;
+      case 'gift-panel': ui.selectedFriend = el.getAttribute('data-id'); ui.giftPanel = !ui.giftPanel; renderAll(); break;
+      case 'remove-friend': {
+        var fid = el.getAttribute('data-id');
+        var target = S.findFriend(S.ensureState(state), fid);
+        confirmDialog('移出道友名录？', '确定将「' + (target ? target.name : '该道友') + '」移出名录吗？好感与传音记录将一并清除。', function () {
+          notifyResult(S.removeFriend(state, fid)); afterChange();
+        }, '确认除名');
+        break;
+      }
+      case 'greet-friend': notifyResult(S.greetFriend(state, el.getAttribute('data-id'))); afterChange(); break;
+      case 'duel-friend': notifyResult(S.duelFriend(state, el.getAttribute('data-id'))); afterChange(); break;
+      case 'invite-friend': notifyResult(S.inviteFriend(state, el.getAttribute('data-id'))); afterChange(); break;
+      case 'send-chat': {
+        var ci = document.getElementById('friend-chat-input');
+        var cr = S.chatFriend(state, el.getAttribute('data-id'), ci ? ci.value : '');
+        notifyResult(cr); if (cr.ok) { if (ci) ci.value = ''; afterChange(); }
+        break;
+      }
+      case 'gift-gold': notifyResult(S.giftFriend(state, el.getAttribute('data-id'), 'gold', parseInt(el.getAttribute('data-count') || '100', 10))); afterChange(); break;
+      case 'gift-cons': {
+        var gs = document.getElementById('gift-cons');
+        notifyResult(S.giftFriend(state, el.getAttribute('data-id'), 'consumable', gs ? gs.value : '')); afterChange();
+        break;
+      }
+      case 'gift-equip': {
+        var ge = document.getElementById('gift-equip');
+        notifyResult(S.giftFriend(state, el.getAttribute('data-id'), 'equip', ge ? ge.value : '')); afterChange();
+        break;
+      }
+      case 'market-tab': ui.marketTab = el.getAttribute('data-sub') || 'buy'; renderAll(); break;
+      case 'list-item': {
+        var li = document.getElementById('list-item'), lp = document.getElementById('list-price');
+        notifyResult(S.listItem(state, li ? li.value : '', lp ? lp.value : '')); afterChange();
+        break;
+      }
+      case 'cancel-listing': notifyResult(S.cancelListing(state, el.getAttribute('data-id'))); afterChange(); break;
+      case 'buy-listing': notifyResult(S.buyListing(state, el.getAttribute('data-id'))); afterChange(); break;
+      case 'sell-want': notifyResult(S.sellToWant(state, el.getAttribute('data-id'), el.getAttribute('data-item'))); afterChange(); break;
+      case 'buy-special': notifyResult(S.buySpecial(state, el.getAttribute('data-id'))); afterChange(); break;
     }
   }
 
@@ -1261,6 +1493,12 @@
     if (tabEl) {
       if (!state) return;
       ui.tab = tabEl.getAttribute('data-tab');
+      if (ui.tab === 'social' && S) {
+        S.seedWorld(state);
+        S.tickMarket(state);
+        S.ensureState(state).unread = 0;
+        persist(true);
+      }
       playTone('click');
       renderAll();
       return;
@@ -1288,6 +1526,9 @@
       ui.bagSlot = t.value; renderAll();
     } else if (t.getAttribute('data-change') === 'bag-sort') {
       ui.bagSort = t.value; renderAll();
+    } else if (t.id === 'list-item') {
+      var pEl = document.getElementById('list-price');
+      if (pEl && t.selectedIndex >= 0) pEl.value = t.options[t.selectedIndex].getAttribute('data-price') || '';
     } else if (t.getAttribute('data-ob-change') === 'auto' && ui.ob) {
       ui.ob.autoAlloc = t.checked;
     } else if (t.id === 'import-file' && t.files && t.files[0]) {
@@ -1299,6 +1540,12 @@
   document.addEventListener('keydown', function (e) {
     if (!state || ui.modalOpen || document.getElementById('onboarding-root').innerHTML) return;
     var tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === 'Enter' && (e.target.id === 'world-input' || e.target.id === 'friend-chat-input')) {
+      e.preventDefault();
+      var act = e.target.id === 'world-input' ? 'send-world' : 'send-chat';
+      handleAction(act, { getAttribute: function (k) { return k === 'data-id' ? e.target.getAttribute('data-friend') : null; } });
+      return;
+    }
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     var k = e.key.toLowerCase();
     if (k === 'a') { e.preventDefault(); toggleAuto(); return; }
@@ -1318,11 +1565,31 @@
     }
   });
 
+  // 江湖世界心跳：定时刷新世界频道、好友动态与交易行行情
+  function tickSocial() {
+    if (!state || !S) return;
+    var so = S.ensureState(state);
+    S.tickWorld(state);
+    var events = S.tickMarket(state);
+    S.updateFriendStatus(state);
+    for (var i = 0; i < events.length; i++) toast(events[i].msg, true);
+    if (events.length) { persist(true); renderChrome(); }
+    else if (ui.tab === 'social' && !ui.modalOpen && !document.getElementById('onboarding-root').innerHTML) {
+      // 仅在江湖页且输入框未聚焦时局部刷新，避免打断输入
+      var focusId = document.activeElement && document.activeElement.id;
+      if (focusId !== 'world-input' && focusId !== 'friend-chat-input' && focusId !== 'list-price') renderView();
+      else renderChrome();
+    } else renderChrome();
+  }
+  setInterval(tickSocial, 13000);
+
   // 暴露给自动化测试与调试控制台
   window.QXGame = {
     getState: function () { return state; },
-    setTab: function (t) { ui.tab = t; renderAll(); },
+    setTab: function (t) { ui.tab = t; if (t === 'social' && S) { S.seedWorld(state); S.tickMarket(state); S.ensureState(state).unread = 0; } renderAll(); },
     render: renderAll,
+    tickSocial: tickSocial,
+    getSocial: function () { return S; },
     openHelp: openHelp,
     closeModal: closeModal
   };
@@ -1333,6 +1600,7 @@
     var saved = loadSaved();
     if (saved) {
       state = saved;
+      if (S) { S.seedWorld(state); S.tickMarket(state); }
       renderAll();
     } else {
       clearMainUI();
