@@ -1,0 +1,22 @@
+# 原始素材（体积大，可由脚本重新生成）
+assets/raw/
+assets/audio/*.mp3
+assets/audio/*.meta.json
+
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# 临时文件与本地环境
+*.log
+.env
+.env.local
+
+# 测试产物
+tests/*.tmp
+
+# WorkBuddy 项目数据
+.workbuddy-ai/
